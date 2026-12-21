@@ -1,4 +1,7 @@
-"""Rule-based transliteration between Roman (ITRANS-style) and Kannada / Devanagari."""
+"""Rule-based transliteration between Roman (ITRANS-style) and Kannada / Devanagari.
+
+Use T/Th/D/Dh for retroflex stops and t/th/d/dh for their dental counterparts.
+"""
 
 # Devanagari (Hindi) mappings
 _HI_VOWELS = {
@@ -12,7 +15,7 @@ _HI_MATRAS = {
 _HI_CONSONANTS = {
     "\u0915": "k", "\u0916": "kh", "\u0917": "g", "\u0918": "gh", "\u0919": "ng",
     "\u091a": "ch", "\u091b": "chh", "\u091c": "j", "\u091d": "jh", "\u091e": "ny",
-    "\u091f": "t", "\u0920": "th", "\u0921": "d", "\u0922": "dh", "\u0923": "n",
+    "\u091f": "T", "\u0920": "Th", "\u0921": "D", "\u0922": "Dh", "\u0923": "n",
     "\u0924": "t", "\u0925": "th", "\u0926": "d", "\u0927": "dh", "\u0928": "n",
     "\u092a": "p", "\u092b": "ph", "\u092c": "b", "\u092d": "bh", "\u092e": "m",
     "\u092f": "y", "\u0930": "r", "\u0932": "l", "\u0935": "v", "\u0936": "sh",
@@ -33,7 +36,7 @@ _KN_MATRAS = {
 _KN_CONSONANTS = {
     "\u0c95": "k", "\u0c96": "kh", "\u0c97": "g", "\u0c98": "gh", "\u0c99": "ng",
     "\u0c9a": "ch", "\u0c9b": "chh", "\u0c9c": "j", "\u0c9d": "jh", "\u0c9e": "ny",
-    "\u0c9f": "t", "\u0ca0": "th", "\u0ca1": "d", "\u0ca2": "dh", "\u0ca3": "n",
+    "\u0c9f": "T", "\u0ca0": "Th", "\u0ca1": "D", "\u0ca2": "Dh", "\u0ca3": "n",
     "\u0ca4": "t", "\u0ca5": "th", "\u0ca6": "d", "\u0ca7": "dh", "\u0ca8": "n",
     "\u0caa": "p", "\u0cab": "ph", "\u0cac": "b", "\u0cad": "bh", "\u0cae": "m",
     "\u0caf": "y", "\u0cb0": "r", "\u0cb2": "l", "\u0cb5": "v", "\u0cb6": "sh",
@@ -57,8 +60,10 @@ _ROMAN_VOWELS_KN = [
 _ROMAN_CONSONANTS_KN = [
     ("chh", "\u0c9b"), ("kh", "\u0c96"), ("gh", "\u0c98"), ("ng", "\u0c99"),
     ("ch", "\u0c9a"), ("jh", "\u0c9d"), ("ny", "\u0c9e"), ("th", "\u0ca5"),
+    ("Th", "\u0ca0"), ("Dh", "\u0ca2"),
     ("dh", "\u0ca7"), ("ph", "\u0cab"), ("bh", "\u0cad"), ("sh", "\u0cb6"),
     ("k", "\u0c95"), ("g", "\u0c97"), ("c", "\u0c9a"), ("j", "\u0c9c"),
+    ("T", "\u0c9f"), ("D", "\u0ca1"),
     ("t", "\u0ca4"), ("d", "\u0ca6"), ("n", "\u0ca8"), ("p", "\u0caa"),
     ("b", "\u0cac"), ("m", "\u0cae"), ("y", "\u0caf"), ("r", "\u0cb0"),
     ("l", "\u0cb2"), ("v", "\u0cb5"), ("w", "\u0cb5"), ("s", "\u0cb8"), ("h", "\u0cb9"),
@@ -73,8 +78,10 @@ _ROMAN_VOWELS_HI = [
 _ROMAN_CONSONANTS_HI = [
     ("chh", "\u091b"), ("kh", "\u0916"), ("gh", "\u0918"), ("ng", "\u0919"),
     ("ch", "\u091a"), ("jh", "\u091d"), ("ny", "\u091e"), ("th", "\u0925"),
+    ("Th", "\u0920"), ("Dh", "\u0922"),
     ("dh", "\u0927"), ("ph", "\u092b"), ("bh", "\u092d"), ("sh", "\u0936"),
     ("k", "\u0915"), ("g", "\u0917"), ("c", "\u091a"), ("j", "\u091c"),
+    ("T", "\u091f"), ("D", "\u0921"),
     ("t", "\u0924"), ("d", "\u0926"), ("n", "\u0928"), ("p", "\u092a"),
     ("b", "\u092c"), ("m", "\u092e"), ("y", "\u092f"), ("r", "\u0930"),
     ("l", "\u0932"), ("v", "\u0935"), ("w", "\u0935"), ("s", "\u0938"), ("h", "\u0939"),
@@ -138,7 +145,8 @@ def from_roman(text: str, lang: str = "kn") -> str:
     consonants = _ROMAN_CONSONANTS_KN if lang == "kn" else _ROMAN_CONSONANTS_HI
     virama = _KN_VIRAMA if lang == "kn" else _HI_VIRAMA
 
-    s = text.lower()
+    # T and D carry a distinction that would be lost by lowercasing the whole input.
+    s = "".join(ch if ch in "TD" else ch.lower() for ch in text)
     out: list[str] = []
     i = 0
     n = len(s)

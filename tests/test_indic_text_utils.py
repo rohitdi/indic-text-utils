@@ -12,7 +12,8 @@ from indic_text_utils.transliterate import from_roman, to_roman
 def test_to_roman_kannada_and_hindi_examples():
     assert to_roman("ನಮಸ್ಕಾರ") == "namaskaara"
     assert to_roman("ಬೆಳಗಾವಿ") == "belagaavi"
-    assert to_roman("ಕರ್ನಾಟಕ") == "karnaataka"
+    assert to_roman("ಕರ್ನಾಟಕ") == "karnaaTaka"
+    assert from_roman("karnaaTaka", lang="kn") == "ಕರ್ನಾಟಕ"
     assert to_roman("नमस्ते") == "namaste"
     assert to_roman("भारत") == "bhaarat"
 
@@ -22,6 +23,22 @@ def test_from_roman_kannada_and_hindi():
     assert kn == "ನಮಸ್ಕಾರ"
     hi = from_roman("namaste", lang="hi")
     assert hi == "नमस्ते"
+
+
+def test_retroflex_and_dental_stops_in_both_scripts():
+    roman = "Ti Thi Di Dhi ti thi di dhi"
+    for lang, native in [
+        ("kn", "ಟಿ ಠಿ ಡಿ ಢಿ ತಿ ಥಿ ದಿ ಧಿ"),
+        ("hi", "टि ठि डि ढि ति थि दि धि"),
+    ]:
+        assert to_roman(native) == roman
+        assert from_roman(roman, lang=lang) == native
+
+
+def test_retroflex_markers_preserve_other_case_folding():
+    assert from_roman("THa tha DHa dha", lang="kn") == "ಠ ಥ ಢ ಧ"
+    assert from_roman("TaTa tata DaDa dada", lang="hi") == "टट तत डड दद"
+    assert from_roman("Namaste", lang="hi") == "नमस्ते"
 
 
 def test_indian_number_formatting_and_words():
