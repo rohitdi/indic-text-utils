@@ -1,12 +1,26 @@
 """Tests for indic-text-utils with real Kannada and Hindi examples."""
 
+import json
 import unicodedata
+from pathlib import Path
 
 from indic_text_utils.cli import main
 from indic_text_utils.demo import run_transform
 from indic_text_utils.normalize import normalize_indic_text
-from indic_text_utils.numbers import format_indian_number, number_to_indian_words, to_indic_digits
+from indic_text_utils.numbers import (
+    format_indian_number,
+    from_indic_digits,
+    number_to_indian_words,
+    to_indic_digits,
+)
 from indic_text_utils.transliterate import from_roman, to_roman
+
+SAMPLES_PATH = Path(__file__).resolve().parents[1] / "examples" / "sample_phrases.json"
+
+
+def _devanagari_samples():
+    samples = json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))
+    return samples["marathi"] + samples["sanskrit"]
 
 
 def test_to_roman_kannada_and_hindi_examples():
@@ -50,3 +64,40 @@ def test_cli_and_demo_transform(capsys):
     assert capsys.readouterr().out.strip() == "1,23,45,678"
 
     assert run_transform("to_roman", "ಬೆಳಗಾವಿ") == "belagaavi"
+
+
+def test_marathi_and_sanskrit_fixtures_are_devanagari():
+    samples = json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))
+    for key in ("marathi", "sanskrit"):
+        assert samples[key]
+        for phrase in samples[key]:
+            assert any("\u0900" <= ch <= "\u097f" for ch in phrase), phrase
+
+
+def test_marathi_and_sanskrit_fixtures_normalize_idempotently():
+    for phrase in _devanagari_samples():
+        once = normalize_indic_text(phrase)
+        assert once == normalize_indic_text(once), phrase
+        assert not any(ch in "०१२३४५६७८९" for ch in once), phrase
+
+
+def test_marathi_normalization_edge_cases():
+    assert (
+        normalize_indic_text("मुंबई विद्यापीठ,   १२३ पुणे ।")
+        == "मुंबई विद्यापीठ, 123 पुणे।"
+    )
+    assert normalize_indic_text("\u200dनमस्कार\u200c महाराष्ट्र") == "नमस्कार महाराष्ट्र"
+
+
+def test_devanagari_digits_roundtrip():
+    assert to_indic_digits("2026", "hi") == "२०२६"
+    assert from_indic_digits("२०२६") == "2026"
+
+
+def test_marathi_and_sanskrit_fixtures_transliterate_fully():
+    # Every Devanagari character in the fixtures has a Roman reading: no raw
+    # Devanagari may survive transliteration.
+    for phrase in _devanagari_samples():
+        roman = to_roman(phrase)
+        assert not any("\u0900" <= ch <= "\u097f" for ch in roman), (phrase, roman)
+
